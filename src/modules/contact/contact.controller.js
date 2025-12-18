@@ -20,8 +20,11 @@ export const createContact = async (req, res) => {
       subject,
       message,
     });
+
+    console.log("-->> contact created ");
+    
     await sendEmail({
-      to: process.env.ADMIN_EMAIL || 'aaradhyartist@gmail.com',
+      to: process.env.ADMIN_EMAIL ,
       subject: "New Contact Request",
       html: contactDetailsEmail(contact.toObject()),
     });
