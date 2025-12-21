@@ -38,7 +38,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes)
 app.use("/api/contact", contactRoutes)
 app.use("/api/settings", settingRoutes)
-// app.use("/api/newsletter", newsletterRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 
 // Initialize socket
 initSocket(server);

@@ -15,13 +15,7 @@ const newsletterSchema = new mongoose.Schema(
       default: false,
     },
 
-    // 🔥 Trash System
-    isTrashed: {
-      type: Boolean,
-      default: false,
-    },
-
-    trashedAt: {
+    deletedAt: {
       type: Date,
       default: null,
     },
