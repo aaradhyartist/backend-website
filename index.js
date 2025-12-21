@@ -5,6 +5,7 @@ import authRoutes from "./src/modules/auth/auth.route.js"
 import userRoutes from "./src/modules/user/user.route.js"
 import contactRoutes from "./src/modules/contact/contact.route.js"
 import settingRoutes from "./src/modules/setting/setting.route.js"
+import newsletterRoutes from "./src/modules/newsletter/newsletter.route.js";
 import dotenv from "dotenv";
 import { initSocket } from "./src/utils/socket.js";
 import http from "http";
@@ -37,6 +38,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes)
 app.use("/api/contact", contactRoutes)
 app.use("/api/settings", settingRoutes)
+// app.use("/api/newsletter", newsletterRoutes);
 
 // Initialize socket
 initSocket(server);
