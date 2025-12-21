@@ -1,4 +1,5 @@
 import { contactDetailsEmail } from "../../emailtamplate/auth.tamplate.js";
+import { customPaginate } from "../../utils/customPaginate.js";
 import sendEmail from "../../utils/mailHelper.js";
 import { failure, success } from "../../utils/responseHandler.js";
 import Contact from "./contact.model.js";
@@ -22,9 +23,9 @@ export const createContact = async (req, res) => {
     });
 
     console.log("-->> contact created ");
-    
+
     await sendEmail({
-      to: process.env.ADMIN_EMAIL ,
+      to: process.env.ADMIN_EMAIL,
       subject: "New Contact Request",
       html: contactDetailsEmail(contact.toObject()),
     });
@@ -49,16 +50,18 @@ export const getAllContacts = async (req, res) => {
 
     const query = status === "all" ? {} : { status };
 
-    const contacts = await Contact.find(query)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(Number(limit));
+    // const contacts = await Contact.find(query)
+    //   .sort({ createdAt: -1 })
+    //   .skip((page - 1) * limit)
+    //   .limit(Number(limit));
 
-    const total = await Contact.countDocuments(query);
+    const data = await customPaginate(Contact, query, { page, limit })
+
+    // const total = await Contact.countDocuments(query);
 
     return res.status(200).json(
       success({
-        data: { total, page, data: contacts },
+        data: data,
         message: "Contact fetched successfully",
         code: "CONTACT_FETCH_SUCCESS",
       })
@@ -132,5 +135,36 @@ export const replyToContact = async (req, res) => {
       success: false,
       message: "Failed to reply to contact",
     });
+  }
+};
+
+
+
+export const deleteById = async (req, res) => {
+  try {
+    const contact = await Contact.findOneAndDelete(req.params.id);
+    if (!contact) {
+      return res.status(404).json(
+        failure({
+          message: "inquiry not found",
+          code: "NOT_FOUND",
+        })
+      );
+    }
+    return res.status(200).json(
+      success({
+        data: contact,
+        message: "Contact deleted successfully",
+        code: "CONTACT_DELETE_SUCCESS",
+      })
+    );
+  } catch (error) {
+    return res.status(500).json(
+      failure({
+        message: error.message,
+        code: "SERVER_ERROR",
+        details: error,
+      })
+    );
   }
 };

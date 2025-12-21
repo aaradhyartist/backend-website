@@ -4,6 +4,7 @@ import connectDB from "./src/config/db.js";
 import authRoutes from "./src/modules/auth/auth.route.js"
 import userRoutes from "./src/modules/user/user.route.js"
 import contactRoutes from "./src/modules/contact/contact.route.js"
+import settingRoutes from "./src/modules/setting/setting.route.js"
 import dotenv from "dotenv";
 import { initSocket } from "./src/utils/socket.js";
 import http from "http";
@@ -35,6 +36,8 @@ connectDB();
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes)
 app.use("/api/contact", contactRoutes)
+app.use("/api/settings", settingRoutes)
+
 // Initialize socket
 initSocket(server);
 
