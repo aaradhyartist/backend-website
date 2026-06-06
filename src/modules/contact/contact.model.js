@@ -40,6 +40,11 @@ const contactSchema = new mongoose.Schema(
     subject: {
       type: String,
     },
+    status: {
+      type: String,
+      enum: ["new", "replied", "closed"],
+      default: "new",
+    },
     email: { type: String, index: true },
     message: { type: String },
     adminReply: adminReplySchema,

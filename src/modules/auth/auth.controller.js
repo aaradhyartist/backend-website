@@ -150,9 +150,13 @@ export const login = async (req, res) => {
     const accessToken = generateAccessToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
 
+    const safeUser = user.toObject();
+    delete safeUser.password;
+    delete safeUser.otp;
+
     return res.status(201).json(
       success({
-        data: { ...user, accessToken, refreshToken },
+        data: { ...safeUser, accessToken, refreshToken },
         message: "Login Success",
         code: "USER_LOGIN",
       })
@@ -266,6 +270,47 @@ export const loginWithGoogle = async (req, res) => {
       })
     );
   
+  }
+};
+
+/* ================= CHANGE PASSWORD ================= */
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json(
+        failure({ message: "Both current and new passwords are required", code: "BAD_REQUEST" })
+      );
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json(
+        failure({ message: "New password must be at least 6 characters", code: "BAD_REQUEST" })
+      );
+    }
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json(failure({ message: "User not found", code: "NOT_FOUND" }));
+    }
+    if (user.provider === "google") {
+      return res.status(400).json(
+        failure({ message: "Google accounts cannot change password here", code: "BAD_REQUEST" })
+      );
+    }
+    const match = await bcrypt.compare(currentPassword, user.password);
+    if (!match) {
+      return res.status(400).json(
+        failure({ message: "Current password is incorrect", code: "INVALID_PASSWORD" })
+      );
+    }
+    user.password = newPassword; // pre-save hook hashes it
+    await user.save();
+    return res.status(200).json(
+      success({ message: "Password changed successfully", code: "PASSWORD_CHANGED" })
+    );
+  } catch (err) {
+    return res.status(500).json(
+      failure({ message: err.message, code: "SERVER_ERROR", details: err })
+    );
   }
 };
 

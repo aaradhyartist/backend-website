@@ -38,9 +38,11 @@ export const subscribeNewsletter = async (req, res) => {
 export const moveToTrash = async (req, res) => {
   try {
     const { id } = req.params;
-    await Newsletter.findByIdAndUpdate(id, {
-      deletedAt: new Date(),
-    });
+    const data = await Newsletter.findByIdAndUpdate(
+      id,
+      { deletedAt: new Date() },
+      { new: true }
+    );
 
     return res.status(200).json(
       success({
@@ -110,7 +112,7 @@ export const permanentDelete = async (req, res) => {
 export const getAllSubscribers = async (req, res) => {
   try {
     const { page = 1, limit = 10 } = req.query;
-    const data = await customPaginate(Newsletter, { isBlocked: false }, { page: 1, limit: 10 }, []);
+    const data = await customPaginate(Newsletter, { isBlocked: false, deletedAt: null }, { page, limit }, []);
     return res.status(200).json(
       success({
         data: data,
@@ -132,7 +134,7 @@ export const getAllSubscribers = async (req, res) => {
 
 export const getTrashSubscribers = async (req, res) => {
   try {
-    const data = await Newsletter.find({ deletedAt: { $in: null } });
+    const data = await Newsletter.find({ deletedAt: { $ne: null } });
     return res.status(200).json(
       success({
         data: data,

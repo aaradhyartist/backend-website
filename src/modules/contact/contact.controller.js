@@ -1,4 +1,4 @@
-import { contactDetailsEmail } from "../../emailtamplate/auth.tamplate.js";
+import { contactDetailsEmail, contactReplyEmail } from "../../emailtamplate/auth.tamplate.js";
 import { customPaginate } from "../../utils/customPaginate.js";
 import sendEmail from "../../utils/mailHelper.js";
 import { failure, success } from "../../utils/responseHandler.js";
@@ -22,13 +22,14 @@ export const createContact = async (req, res) => {
       message,
     });
 
-    console.log("-->> contact created ");
-
-    await sendEmail({
+    // Notify admin by email, but don't fail the request if email is down —
+    // the inquiry is already saved, so the user should still get success.
+    sendEmail({
       to: process.env.ADMIN_EMAIL,
       subject: "New Contact Request",
       html: contactDetailsEmail(contact.toObject()),
-    });
+    }).catch((err) => console.error("Contact notification email failed:", err.message));
+
     return res.status(200).json(
       success({
         data: contact,
@@ -46,14 +47,17 @@ export const createContact = async (req, res) => {
 
 export const getAllContacts = async (req, res) => {
   try {
-    const { status = "all", page = 1, limit = 10 } = req.query;
+    const { status = "all", search = "", page = 1, limit = 10 } = req.query;
 
-    const query = status === "all" ? {} : { status };
-
-    // const contacts = await Contact.find(query)
-    //   .sort({ createdAt: -1 })
-    //   .skip((page - 1) * limit)
-    //   .limit(Number(limit));
+    const query = {};
+    if (status !== "all") query.status = status;
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+        { subject: { $regex: search, $options: "i" } },
+      ];
+    }
 
     const data = await customPaginate(Contact, query, { page, limit })
 
@@ -122,12 +126,24 @@ export const replyToContact = async (req, res) => {
       repliedAt: new Date(),
       replyMessage,
     };
+    contact.status = "replied";
 
     await contact.save();
 
+    // Email the reply to the person (non-blocking)
+    sendEmail({
+      to: contact.email,
+      subject: `Re: ${contact.subject || "Your inquiry"} — ${process.env.APP_NAME || "AaradhyArtist"}`,
+      html: contactReplyEmail({
+        name: contact.name,
+        replyMessage,
+        subject: contact.subject,
+      }),
+    }).catch((err) => console.error("Reply email failed:", err.message));
+
     return res.json({
       success: true,
-      message: "Reply saved successfully",
+      message: "Reply sent successfully",
       data: contact,
     });
   } catch (error) {
@@ -138,11 +154,39 @@ export const replyToContact = async (req, res) => {
   }
 };
 
+export const updateStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!["new", "replied", "closed"].includes(status)) {
+      return res.status(400).json(
+        failure({ message: "Invalid status", code: "BAD_REQUEST" })
+      );
+    }
+    const contact = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    );
+    if (!contact) {
+      return res.status(404).json(
+        failure({ message: "Contact not found", code: "NOT_FOUND" })
+      );
+    }
+    return res.status(200).json(
+      success({ data: contact, message: "Status updated", code: "STATUS_UPDATED" })
+    );
+  } catch (error) {
+    return res.status(500).json(
+      failure({ message: error.message, code: "SERVER_ERROR", details: error })
+    );
+  }
+};
+
 
 
 export const deleteById = async (req, res) => {
   try {
-    const contact = await Contact.findOneAndDelete(req.params.id);
+    const contact = await Contact.findByIdAndDelete(req.params.id);
     if (!contact) {
       return res.status(404).json(
         failure({

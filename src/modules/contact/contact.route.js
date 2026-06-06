@@ -5,15 +5,20 @@ import {
   getAllContacts,
   getContactById,
   replyToContact,
+  updateStatus,
 } from "./contact.controller.js";
-import { authorize } from "../../middleware/authMiddleware.js";
+import { authMiddleware, authorize } from "../../middleware/authMiddleware.js";
 
 const router = express.Router();
 
+// Public: anyone can submit the contact form
 router.post("/", createContact);
-router.get("/", getAllContacts);
-router.get("/:id", getContactById);
-router.put("/:id/reply",  replyToContact);
-router.delete("/:id",  deleteById);
+
+// Admin only: managing inquiries
+router.get("/", authMiddleware, authorize("admin"), getAllContacts);
+router.get("/:id", authMiddleware, authorize("admin"), getContactById);
+router.put("/:id/reply", authMiddleware, authorize("admin"), replyToContact);
+router.patch("/:id/status", authMiddleware, authorize("admin"), updateStatus);
+router.delete("/:id", authMiddleware, authorize("admin"), deleteById);
 
 export default router;
